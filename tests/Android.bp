@@ -23,6 +23,17 @@ package {
     default_applicable_licenses: ["system_netd_license"],
 }
 
+cc_test_host {
+    name: "tracker_shield_core_test",
+    srcs: [
+        "TrackerShieldCoreTest.cpp",
+        "test_core_main.cpp",
+    ],
+    include_dirs: ["system/netd"],
+    static_libs: ["libnetd_tracker_shield_core"],
+    test_suites: ["general-tests"],
+}
+
 cc_test_library {
     name: "libnetd_test_tun_interface",
     defaults: ["netd_defaults"],

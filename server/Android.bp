@@ -22,6 +22,15 @@ aidl_interface {
     ],
 }
 
+aidl_interface {
+    name: "trackershield_policy_aidl",
+    unstable: true,
+    local_include_dir: "binder",
+    srcs: [
+        "binder/org/voltageos/trackershield/ITrackerShieldPolicy.aidl",
+    ],
+}
+
 // These are used in netd_integration_test
 // TODO: fold these into a cc_library_static after converting netd/server to Android.bp
 filegroup {
@@ -37,6 +46,16 @@ filegroup {
 
 // Modules common to both netd and netd_unit_test
 cc_library_static {
+    name: "libnetd_tracker_shield_core",
+    host_supported: true,
+    vendor_available: true,
+    srcs: [
+        "TrackerShieldCore.cpp",
+    ],
+    export_include_dirs: ["."],
+}
+
+cc_library_static {
     name: "libnetd_server",
     defaults: [
         "netd_aidl_interface_lateststable_cpp_shared",
@@ -46,7 +65,11 @@ cc_library_static {
         "system/netd/include",
         "system/netd/server/binder",
     ],
+    header_libs: [
+        "libnetd_resolv_headers",
+    ],
     srcs: [
+        "TrackerShield.cpp",
         "BandwidthController.cpp",
         "Controllers.cpp",
         "NetdConstants.cpp",
@@ -75,9 +98,11 @@ cc_library_static {
         "libssl",
         "libsysutils",
         "netd_event_listener_interface-V1-cpp",
+        "trackershield_policy_aidl-ndk",
     ],
     static_libs: [
         "libip_checksum",
+        "libnetd_tracker_shield_core",
         "libtcutils",
         "android.net.platform.flags-aconfig-cc",
     ],
@@ -119,11 +144,13 @@ cc_defaults {
         "mdns_aidl_interface-V1-cpp",
         "netd_event_listener_interface-V1-cpp",
         "oemnetd_aidl_interface-cpp",
+        "trackershield_policy_aidl-ndk",
         "libaconfig_storage_read_api_cc",
     ],
     static_libs: [
         "libip_checksum",
         "libnetd_server",
+        "libnetd_tracker_shield_core",
         "libtcutils",
         "android.net.platform.flags-aconfig-cc",
     ],

@@ -52,6 +52,7 @@
 #include "Process.h"
 
 #include "NetdUpdatablePublic.h"
+#include "TrackerShield.h"
 #include "netd_resolv/resolv.h"
 
 using android::IPCThreadState;
@@ -95,7 +96,7 @@ int tagSocketCallback(int sockFd, uint32_t tag, uid_t uid, pid_t) {
     return libnetd_updatable_tagSocket(sockFd, tag, uid, AID_DNS);
 }
 
-bool evaluateDomainNameCallback(const android_net_context& netcontext, const char* /*name*/) {
+bool evaluateDomainNameCallback(const android_net_context& netcontext, const char* name) {
     // OEMs should NOT modify IF statement, or DNS control provided by mainline modules may break.
     if (!gCtls->netCtrl.isUidAllowed(netcontext.app_netid, netcontext.uid)) {
         ALOGI("uid %d is not allowed to use netid %u", netcontext.uid, netcontext.app_netid);
@@ -103,7 +104,10 @@ bool evaluateDomainNameCallback(const android_net_context& netcontext, const cha
     }
 
     // Add OEM customization from here
-    // ...
+    if (!android::net::TrackerShield::get().allowName(netcontext, name)) {
+        ALOGV("tracker shield blocked a lookup for uid %d", netcontext.uid);
+        return false;
+    }
     return true;
 }
 
@@ -205,6 +209,10 @@ int main(const int argc, const char* argv[]) {
         exit(1);
     }
     gLog.info("Registering NetdNativeService: %" PRId64 "us", subTime.getTimeAndResetUs());
+
+    if (android::net::TrackerShield::get().start() != 0) {
+        ALOGE("Unable to register TrackerShield policy service");
+    }
 
     if ((ret = MDnsService::start()) != android::OK) {
         ALOGE("Unable to start MDnsService: %d", ret);
